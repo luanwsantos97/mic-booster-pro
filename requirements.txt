@@ -1,0 +1,8 @@
+numpy>=2.0
+scipy>=1.14
+sounddevice>=0.5
+pyrnnoise>=0.4
+sherpa-onnx>=2.0
+pystray>=0.19
+pillow>=10.0
+customtkinter>=5.2
