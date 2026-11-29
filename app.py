@@ -151,12 +151,15 @@ class SegmentedVUMeter(tk.Canvas):
 
 
 class MicBoosterApp:
-    def __init__(self, root: ctk.CTk):
+    def __init__(self, root: ctk.CTk, start_minimized: bool = False):
         self.root = root
         self.root.title("Mic Booster Pro v3.2 — Studio Voice DSP")
         self.root.geometry("920x695")
         self.root.minsize(860, 660)
         self.root.configure(fg_color=BG_MAIN)
+
+        if start_minimized:
+            self.root.withdraw()
 
         icon_path = _resource_path("mic_icon.ico")
         if icon_path.exists():
@@ -965,11 +968,12 @@ class MicBoosterApp:
 
     def _start_tray_icon(self) -> None:
         menu = pystray.Menu(
-            pystray.MenuItem("Abrir Mic Booster Pro", self._tray_show_window, default=True),
             pystray.MenuItem(
                 lambda _item: "Desmutar microfone" if self.muted else "Mutar microfone",
                 self._tray_toggle_mute,
+                default=True,
             ),
+            pystray.MenuItem("Abrir Mic Booster Pro", self._tray_show_window),
             pystray.MenuItem(
                 lambda _item: "Pausar processamento" if self.router.is_running else "Iniciar processamento",
                 self._tray_toggle_stream,
@@ -1127,10 +1131,11 @@ class MicBoosterApp:
 
 
 def main() -> None:
+    start_minimized = "--minimized" in sys.argv
     ctk.set_appearance_mode("dark")
     ctk.set_default_color_theme("blue")
     root = ctk.CTk()
-    MicBoosterApp(root)
+    MicBoosterApp(root, start_minimized=start_minimized)
     root.mainloop()
 
 
