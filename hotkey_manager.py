@@ -105,19 +105,26 @@ MODIFIER_KEYSYMS = {
 }
 
 
+def _is_vk_down(vk: int) -> bool:
+    """Verifica diretamente no Windows se a tecla modificadora está fisicamente pressionada."""
+    return bool(user32.GetAsyncKeyState(vk) & 0x8000)
+
+
 def format_tk_event_to_hotkey(event) -> Optional[str]:
-    """Converte um evento KeyPress do Tkinter em string padronizada (ex: 'Ctrl+Shift+M' ou 'F9')."""
+    """
+    Converte um evento KeyPress do Tkinter em string padronizada (ex: 'F9', 'Ctrl+M', 'Alt+X').
+    Usa GetAsyncKeyState para ler Ctrl/Alt/Shift reais (ignora NumLock/CapsLock do Tk).
+    """
     ks = getattr(event, "keysym", "")
     if not ks or ks in MODIFIER_KEYSYMS or ks == "Escape":
         return None
 
     parts: list[str] = []
-    state = getattr(event, "state", 0)
-    if state & 0x0004:
+    if _is_vk_down(0x11):  # VK_CONTROL
         parts.append("Ctrl")
-    if state & 0x20000 or state & 0x0008:  # Alt no Windows/Tk
+    if _is_vk_down(0x12):  # VK_MENU (Alt)
         parts.append("Alt")
-    if state & 0x0001:
+    if _is_vk_down(0x10):  # VK_SHIFT
         parts.append("Shift")
 
     if ks in TK_KEYSYM_MAP:
@@ -129,12 +136,10 @@ def format_tk_event_to_hotkey(event) -> Optional[str]:
     else:
         return None
 
-    # Evita capturar tecla comum (A-Z / 0-9 / Space) sem nenhum modificador para não travar digitação!
-    single_allowed = (
-        (key_name.startswith("F") and key_name[1:].isdigit())
-        or key_name in {"Pause", "ScrollLock", "Insert", "Multiply", "Divide", "Add", "Subtract"}
-    )
-    if not parts and not single_allowed:
+    # Permite qualquer tecla individual (F1-F12, NumPad, Pause, Insert, Delete, Home, End, etc.)
+    # Só exige Ctrl/Alt/Shift para letras A-Z, números 0-9 e Space/Tab para não travar a digitação normal
+    needs_mod = (len(key_name) == 1 and key_name.isalnum()) or key_name in {"Space", "Tab"}
+    if needs_mod and not parts:
         return None
 
     parts.append(key_name)
