@@ -18,6 +18,7 @@ from PIL import Image, ImageDraw
 import pystray
 
 from dsp_engine import AudioRouter
+from hotkey_manager import GlobalHotkeyManager, format_tk_event_to_hotkey
 from presets import PRESETS, load_config, save_config
 
 
@@ -153,9 +154,9 @@ class SegmentedVUMeter(tk.Canvas):
 class MicBoosterApp:
     def __init__(self, root: ctk.CTk, start_minimized: bool = False):
         self.root = root
-        self.root.title("Mic Booster Pro v3.2 — Studio Voice DSP")
-        self.root.geometry("920x695")
-        self.root.minsize(860, 660)
+        self.root.title("Mic Booster Pro v3.3 — Studio Voice DSP")
+        self.root.geometry("920x715")
+        self.root.minsize(860, 680)
         self.root.configure(fg_color=BG_MAIN)
 
         if start_minimized:
@@ -177,6 +178,9 @@ class MicBoosterApp:
         self._quitting = False
         self.bypass_active = False
         self.muted = False
+        self._capturing_hotkey = False
+        self.mute_hotkey = str(self.config.get("mute_hotkey", "Ctrl+Shift+M"))
+        self.hotkey_mgr = GlobalHotkeyManager(on_trigger=lambda: self.root.after(0, self._toggle_mute))
 
         self.preset_buttons: dict[str, ctk.CTkButton] = {}
         self.sliders: dict[str, tuple[ctk.CTkSlider, ctk.CTkLabel, callable]] = {}
@@ -184,11 +188,8 @@ class MicBoosterApp:
         self._build_ui()
         self._refresh_devices()
         self._load_saved_params()
+        self._apply_global_hotkey(self.mute_hotkey, silent=True)
         self._start_tray_icon()
-
-        # Atalho rápido de Mute na janela (Ctrl+M) — sem hooks globais de teclado para 0 alertas EDR
-        self.root.bind("<Control-m>", lambda _e: self._toggle_mute())
-        self.root.bind("<Control-M>", lambda _e: self._toggle_mute())
 
         self.root.protocol("WM_DELETE_WINDOW", self._minimize_to_tray)
 
@@ -217,7 +218,7 @@ class MicBoosterApp:
 
         ctk.CTkLabel(
             title_wrap,
-            text="  Studio v3.2 • Krisp-Grade IA  ",
+            text="  Studio v3.3 • Krisp-Grade IA  ",
             font=ctk.CTkFont(family="Segoe UI", size=11, weight="bold"),
             fg_color="#172554",
             text_color="#93C5FD",
@@ -384,6 +385,46 @@ class MicBoosterApp:
             command=self._record_and_play_test,
         )
         self.test_rec_btn.grid(row=0, column=1, sticky="ew", padx=(4, 0))
+
+        # Linha de configuração do Atalho Global de Mute
+        hk_row = ctk.CTkFrame(ctrl_in, fg_color="transparent")
+        hk_row.pack(fill="x", pady=(8, 0))
+        ctk.CTkLabel(
+            hk_row,
+            text="⌨ Atalho Mute Global:",
+            font=ctk.CTkFont(size=11, weight="bold"),
+            text_color=FG_MUTED,
+        ).pack(side="left", padx=(0, 6))
+
+        self.hotkey_btn = ctk.CTkButton(
+            hk_row,
+            text=self.mute_hotkey if self.mute_hotkey else "Clique para definir",
+            height=28,
+            corner_radius=7,
+            fg_color=BG_ELEVATED,
+            hover_color="#26334D",
+            border_width=1,
+            border_color=BORDER_SUBTLE,
+            text_color="#93C5FD",
+            font=ctk.CTkFont(family="Segoe UI", size=11, weight="bold"),
+            command=self._begin_hotkey_capture,
+        )
+        self.hotkey_btn.pack(side="left", fill="x", expand=True, padx=(0, 4))
+
+        ctk.CTkButton(
+            hk_row,
+            text="✕",
+            width=28,
+            height=28,
+            corner_radius=7,
+            fg_color=BG_ELEVATED,
+            hover_color="#3B151E",
+            border_width=1,
+            border_color=BORDER_SUBTLE,
+            text_color=FG_MUTED,
+            font=ctk.CTkFont(size=11, weight="bold"),
+            command=self._clear_global_hotkey,
+        ).pack(side="right")
 
         # --- COLUNA ESQUERDA: CARD 2 (MEDIDORES VU ESTÚDIO) ---
         vu_card = ctk.CTkFrame(
@@ -653,7 +694,7 @@ class MicBoosterApp:
 
         ctk.CTkLabel(
             main,
-            text="Dica: Ctrl+M muta rápido com a janela aberta • Fechar no X mantém na bandeja perto do relógio • Use 'Sair' para encerrar.",
+            text="Dica: clique esquerdo na bandeja ou use seu Atalho Global para mutar/desmutar de qualquer app • Fechar no X mantém em segundo plano.",
             font=ctk.CTkFont(size=11),
             text_color=FG_DIM,
         ).pack(anchor="w", pady=(8, 0))
@@ -1042,11 +1083,77 @@ class MicBoosterApp:
     def _tray_quit(self, _icon=None, _item=None) -> None:
         self.root.after(0, self._quit_app)
 
+    def _begin_hotkey_capture(self) -> None:
+        if self._capturing_hotkey:
+            self._cancel_hotkey_capture()
+            return
+        self._capturing_hotkey = True
+        # Pausa temporariamente o atalho atual para não disparar durante a captura
+        self.hotkey_mgr.stop()
+        self.hotkey_btn.configure(
+            text="Pressione a tecla... (Esc cancela)",
+            fg_color="#1D4ED8",
+            border_color="#60A5FA",
+            text_color="#FFFFFF",
+        )
+        self.root.bind("<KeyPress>", self._on_hotkey_keypress)
+        self.root.focus_force()
+
+    def _cancel_hotkey_capture(self) -> None:
+        self._capturing_hotkey = False
+        self.root.unbind("<KeyPress>")
+        self._apply_global_hotkey(self.mute_hotkey, silent=True)
+
+    def _on_hotkey_keypress(self, event) -> None:
+        if not self._capturing_hotkey:
+            return
+        if getattr(event, "keysym", "") == "Escape":
+            self._cancel_hotkey_capture()
+            return
+        hk = format_tk_event_to_hotkey(event)
+        if hk is None:
+            return
+        self._capturing_hotkey = False
+        self.root.unbind("<KeyPress>")
+        self._apply_global_hotkey(hk, silent=False)
+
+    def _clear_global_hotkey(self) -> None:
+        if self._capturing_hotkey:
+            self._capturing_hotkey = False
+            self.root.unbind("<KeyPress>")
+        self._apply_global_hotkey("", silent=True)
+
+    def _apply_global_hotkey(self, hk: str, silent: bool = False) -> None:
+        ok, msg = self.hotkey_mgr.set_hotkey(hk)
+        if ok:
+            self.mute_hotkey = hk
+            label = hk if hk else "Desativado (clique p/ definir)"
+            self.hotkey_btn.configure(
+                text=label,
+                fg_color=BG_ELEVATED,
+                border_color=BORDER_SUBTLE,
+                text_color="#93C5FD" if hk else FG_MUTED,
+            )
+            self._save_current_config()
+        else:
+            # Reativa o atalho anterior se o novo estiver ocupado
+            if self.mute_hotkey:
+                self.hotkey_mgr.set_hotkey(self.mute_hotkey)
+            self.hotkey_btn.configure(
+                text=self.mute_hotkey if self.mute_hotkey else "Desativado (clique p/ definir)",
+                fg_color=BG_ELEVATED,
+                border_color=BORDER_SUBTLE,
+                text_color="#93C5FD" if self.mute_hotkey else FG_MUTED,
+            )
+            if not silent:
+                messagebox.showwarning("Atalho indisponível", f"{msg}\n\nTente outra combinação (ex: Ctrl+Shift+M, Alt+M ou F9).")
+
     def _quit_app(self) -> None:
         if self._quitting:
             return
         self._quitting = True
         self._save_current_config()
+        self.hotkey_mgr.stop()
         self.router.stop()
         if self._tray_icon is not None:
             try:
@@ -1112,6 +1219,7 @@ class MicBoosterApp:
                 "input_name": in_dev["name"] if in_dev else "",
                 "output_name": out_dev["name"] if out_dev else "",
                 "auto_start": self.auto_start_var.get(),
+                "mute_hotkey": self.mute_hotkey,
                 "params": params,
             }
         )

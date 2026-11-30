@@ -93,6 +93,8 @@ def load_config() -> dict[str, Any]:
             data = json.loads(CONFIG_FILE.read_text(encoding="utf-8"))
             if "auto_start" not in data:
                 data["auto_start"] = True
+            if "mute_hotkey" not in data:
+                data["mute_hotkey"] = "Ctrl+Shift+M"
             saved_params = data.get("params", {})
             merged = dict(defaults)
             merged.update(saved_params)
@@ -105,6 +107,7 @@ def load_config() -> dict[str, Any]:
         "input_name": "",
         "output_name": "",
         "auto_start": True,
+        "mute_hotkey": "Ctrl+Shift+M",
         "params": defaults,
     }
 
