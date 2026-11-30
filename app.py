@@ -20,6 +20,7 @@ import pystray
 from dsp_engine import AudioRouter
 from hotkey_manager import GlobalHotkeyManager, format_tk_event_to_hotkey
 from presets import PRESETS, load_config, save_config
+from win_mic_mute import set_windows_mic_mute
 
 
 BG_MAIN = "#0B0F17"
@@ -901,6 +902,11 @@ class MicBoosterApp:
     def _toggle_mute(self) -> None:
         self.muted = not self.muted
         self.router.processor.update_params(muted=self.muted)
+        # Muta/desmuta também o microfone físico no Windows (funciona mesmo SEM VB-Cable!)
+        try:
+            set_windows_mic_mute(self.muted)
+        except Exception:
+            pass
         if self.muted:
             self.mute_btn.configure(
                 text="🔇 MUTADO",
@@ -941,10 +947,10 @@ class MicBoosterApp:
         self._update_status_indicators()
 
     def _update_status_indicators(self) -> None:
-        if not self.router.is_running:
-            self.status_pill.configure(text="  ● PAUSADO  ", fg_color="#1E293B", text_color=FG_MUTED)
-        elif self.muted:
+        if self.muted:
             self.status_pill.configure(text="  ● MICROFONE MUTADO  ", fg_color="#450A0A", text_color="#FCA5A5")
+        elif not self.router.is_running:
+            self.status_pill.configure(text="  ● PAUSADO  ", fg_color="#1E293B", text_color=FG_MUTED)
         elif self.bypass_active:
             self.status_pill.configure(text="  ● BYPASS (ORIGINAL)  ", fg_color="#452B08", text_color="#FCD34D")
         else:
@@ -1037,18 +1043,18 @@ class MicBoosterApp:
     def _update_tray_appearance(self) -> None:
         if self._tray_icon is None:
             return
-        if not self.router.is_running:
-            self._tray_icon.icon = _create_tray_icon_image("#64748B", muted=False)
-            self._tray_icon.title = "Mic Booster Pro (Pausado)"
-        elif self.muted:
+        if self.muted:
             self._tray_icon.icon = _create_tray_icon_image(ACCENT_RED, muted=True)
-            self._tray_icon.title = "Mic Booster Pro (MUTADO)"
+            self._tray_icon.title = "Mic Booster Pro (MICROFONE MUTADO)"
+        elif not self.router.is_running:
+            self._tray_icon.icon = _create_tray_icon_image("#64748B", muted=False)
+            self._tray_icon.title = "Mic Booster Pro (Pausado • Clique p/ Mutar)"
         elif self.bypass_active:
             self._tray_icon.icon = _create_tray_icon_image(ACCENT_AMBER, muted=False)
             self._tray_icon.title = "Mic Booster Pro (Bypass - Original)"
         else:
             self._tray_icon.icon = _create_tray_icon_image(ACCENT_GREEN, muted=False)
-            self._tray_icon.title = "Mic Booster Pro v3.0 (Ativo • Studio Pro)"
+            self._tray_icon.title = "Mic Booster Pro v3.3 (Ativo • Studio Pro)"
 
     def _minimize_to_tray(self) -> None:
         self._save_current_config()
@@ -1153,6 +1159,11 @@ class MicBoosterApp:
             return
         self._quitting = True
         self._save_current_config()
+        if self.muted:
+            try:
+                set_windows_mic_mute(False)
+            except Exception:
+                pass
         self.hotkey_mgr.stop()
         self.router.stop()
         if self._tray_icon is not None:
