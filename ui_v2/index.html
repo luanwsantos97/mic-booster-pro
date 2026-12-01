@@ -1,0 +1,1622 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mic Booster Pro — Studio Visual 2.0</title>
+  <style>
+    :root {
+      --bg: #090c12;
+      --sidebar: #0d111a;
+      --surface: #121826;
+      --elevated: #1a2234;
+      --elevated-hover: #222d44;
+      --border: #202c42;
+      --border-strong: #2d3d5c;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --dim: #64748b;
+      --primary: #3b82f6;
+      --primary-hover: #2563eb;
+      --primary-soft: rgba(59, 130, 246, 0.14);
+      --success: #10b981;
+      --success-soft: rgba(16, 185, 129, 0.14);
+      --warning: #f59e0b;
+      --warning-soft: rgba(245, 158, 11, 0.15);
+      --danger: #ef4444;
+      --danger-soft: rgba(239, 68, 68, 0.16);
+      --purple: #8b5cf6;
+      --purple-soft: rgba(139, 92, 246, 0.16);
+      --radius-lg: 14px;
+      --radius-md: 10px;
+      --radius-sm: 8px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+
+    body {
+      font-family: "Segoe UI Variable", "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 13px;
+      line-height: 1.4;
+      overflow: hidden;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .mono { font-family: "Cascadia Code", "Consolas", monospace; font-variant-numeric: tabular-nums; }
+    .hidden { display: none !important; }
+
+    /* ==================== STUDIO SHELL ==================== */
+    #studioView {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+    }
+
+    /* Header */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 11px 16px;
+      background: var(--sidebar);
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+    }
+
+    .brand-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.22), rgba(59, 130, 246, 0.22));
+      border: 1px solid rgba(59, 130, 246, 0.35);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #60a5fa;
+    }
+
+    .brand-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 700;
+      font-size: 14px;
+      letter-spacing: -0.01em;
+    }
+
+    .ver-pill {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--primary-soft);
+      color: #93c5fd;
+      border: 1px solid rgba(59, 130, 246, 0.28);
+    }
+
+    .brand-sub {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 1px;
+      max-width: 310px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      background: var(--elevated);
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+
+    .status-pill.active { background: var(--success-soft); border-color: rgba(16, 185, 129, 0.35); color: #6ee7b7; }
+    .status-pill.muted  { background: var(--danger-soft);  border-color: rgba(239, 68, 68, 0.45); color: #fca5a5; }
+    .status-pill.bypass { background: var(--warning-soft); border-color: rgba(245, 158, 11, 0.45); color: #fcd34d; }
+
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+    .dot.pulse { animation: pulse 1.8s ease-in-out infinite; }
+    @keyframes pulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.4; transform: scale(0.8); } }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 7px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--elevated);
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+    .btn:hover { background: var(--elevated-hover); border-color: var(--border-strong); }
+    .btn-primary { background: var(--primary); border-color: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-hover); border-color: var(--primary-hover); }
+    .btn-success { background: var(--success); border-color: var(--success); color: #032217; font-weight: 700; }
+    .btn-success:hover { filter: brightness(1.06); }
+    .btn-danger { background: var(--danger); border-color: var(--danger); color: #fff; }
+    .btn-danger:hover { filter: brightness(1.08); }
+    .btn-danger-soft { background: var(--danger-soft); border-color: rgba(239, 68, 68, 0.35); color: #fca5a5; }
+    .btn-danger-soft:hover { background: var(--danger); color: #fff; }
+    .btn-warning { background: var(--warning-soft); border-color: rgba(245, 158, 11, 0.5); color: #fcd34d; }
+    .btn-sm { padding: 5px 9px; font-size: 11px; }
+
+    /* Banners (Update, VB-Cable, Talking-While-Muted) */
+    .banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 16px;
+      font-size: 12px;
+      font-weight: 600;
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .banner-muted { background: rgba(239, 68, 68, 0.16); color: #fecaca; border-color: rgba(239, 68, 68, 0.35); }
+    .banner-warn  { background: rgba(245, 158, 11, 0.14); color: #fde68a; border-color: rgba(245, 158, 11, 0.32); }
+    .banner-info  { background: rgba(59, 130, 246, 0.16); color: #dbeafe; border-color: rgba(59, 130, 246, 0.35); }
+
+    /* Workspace Layout */
+    .workspace {
+      display: grid;
+      grid-template-columns: 205px 1fr;
+      flex: 1;
+      min-height: 0;
+    }
+
+    .sidebar {
+      background: var(--sidebar);
+      border-right: 1px solid var(--border);
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .nav { display: flex; flex-direction: column; gap: 4px; }
+    .nav-btn {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      width: 100%;
+      padding: 9px 11px;
+      border-radius: var(--radius-md);
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: left;
+      transition: all 0.14s ease;
+    }
+    .nav-btn:hover { color: var(--text); background: rgba(255,255,255,0.03); }
+    .nav-btn.active {
+      background: var(--surface);
+      border-color: var(--border);
+      color: var(--text);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+    }
+    .nav-btn.active svg { color: #60a5fa; }
+
+    .side-footer { display: flex; flex-direction: column; gap: 9px; }
+
+    .power-btn {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: var(--radius-md);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+
+    .telemetry-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 10px 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 11px;
+    }
+    .tel-row { display: flex; justify-content: space-between; align-items: center; }
+    .tel-lbl { color: var(--dim); font-weight: 600; }
+    .tel-val { font-weight: 700; color: var(--text); }
+    .tel-val.ok { color: var(--success); }
+    .tel-val.warn { color: var(--warning); }
+
+    /* Main Panel */
+    .main {
+      padding: 16px 18px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .main::-webkit-scrollbar { width: 6px; }
+    .main::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 99px; }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 14px 16px;
+    }
+
+    .section-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+    .section-title { font-size: 13px; font-weight: 700; letter-spacing: -0.01em; }
+    .section-sub { font-size: 11px; color: var(--muted); }
+    .kicker { font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--dim); }
+
+    /* EQ Canvas */
+    .canvas-wrap {
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+      background: #080b11;
+      overflow: hidden;
+      margin-bottom: 10px;
+    }
+    #eqCanvas { width: 100%; height: 152px; display: block; }
+
+    /* VU Bar */
+    .vu-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+      color: var(--muted);
+      margin-bottom: 5px;
+    }
+    .vu-track {
+      position: relative;
+      height: 10px;
+      border-radius: 999px;
+      background: #080b11;
+      border: 1px solid var(--border);
+      overflow: hidden;
+    }
+    .vu-ideal {
+      position: absolute;
+      top: 0; bottom: 0;
+      left: 63%; right: 10%;
+      background: rgba(16, 185, 129, 0.14);
+      border-left: 1px dashed rgba(16, 185, 129, 0.45);
+      border-right: 1px dashed rgba(16, 185, 129, 0.45);
+    }
+    .vu-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #10b981 0%, #34d399 70%, #f59e0b 88%, #ef4444 100%);
+      transition: width 0.06s linear;
+    }
+    .vu-peak {
+      position: absolute;
+      top: 0; bottom: 0;
+      width: 3px;
+      background: #f8fafc;
+      left: 0%;
+      transition: left 0.06s linear;
+    }
+
+    /* Presets Grid */
+    .preset-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .preset-card {
+      position: relative;
+      text-align: left;
+      padding: 10px 11px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+      background: var(--elevated);
+      color: var(--text);
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+    .preset-card:hover { border-color: var(--border-strong); background: var(--elevated-hover); }
+    .preset-card.active {
+      border-color: var(--primary);
+      background: linear-gradient(180deg, rgba(59, 130, 246, 0.18), rgba(59, 130, 246, 0.06));
+      box-shadow: 0 0 0 1px rgba(59, 130, 246, 0.45);
+    }
+    .preset-name { font-size: 12px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .preset-desc { font-size: 10.5px; color: var(--muted); margin-top: 2px; }
+    .preset-del {
+      position: absolute;
+      top: 6px; right: 6px;
+      width: 18px; height: 18px;
+      border-radius: 5px;
+      border: none;
+      background: rgba(0,0,0,0.3);
+      color: var(--muted);
+      font-size: 10px;
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .preset-del:hover { background: var(--danger); color: #fff; }
+
+    /* Sliders */
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+
+    .slider-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 12px 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .slider-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+    .slider-lbl { font-size: 12px; font-weight: 700; }
+    .slider-val {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: var(--primary-soft);
+      color: #93c5fd;
+    }
+    .slider-val.green { background: var(--success-soft); color: #6ee7b7; }
+    .slider-hint { font-size: 10.5px; color: var(--dim); }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 5px;
+      border-radius: 999px;
+      background: var(--elevated);
+      outline: none;
+      cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: #f8fafc;
+      border: 2.5px solid var(--primary);
+      box-shadow: 0 1px 5px rgba(0,0,0,0.45);
+      transition: transform 0.12s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover { transform: scale(1.16); }
+
+    /* Switches */
+    .switch-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 9px 12px;
+      border-radius: var(--radius-md);
+      background: var(--elevated);
+      border: 1px solid var(--border);
+    }
+    .switch {
+      position: relative;
+      width: 38px;
+      height: 21px;
+      flex-shrink: 0;
+    }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .switch-track {
+      position: absolute;
+      inset: 0;
+      border-radius: 999px;
+      background: #2b3750;
+      cursor: pointer;
+      transition: background 0.18s;
+    }
+    .switch-track::after {
+      content: "";
+      position: absolute;
+      left: 3px; top: 3px;
+      width: 15px; height: 15px;
+      border-radius: 50%;
+      background: #f8fafc;
+      transition: transform 0.18s;
+    }
+    .switch input:checked + .switch-track { background: var(--success); }
+    .switch input:checked + .switch-track::after { transform: translateX(17px); }
+
+    /* Routing & Flow */
+    .flow-grid {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr auto 1fr;
+      align-items: center;
+      gap: 8px;
+    }
+    .flow-node {
+      padding: 11px 12px;
+      border-radius: var(--radius-md);
+      background: var(--elevated);
+      border: 1px solid var(--border);
+    }
+    .flow-node.highlight { border-color: rgba(59, 130, 246, 0.55); background: rgba(59, 130, 246, 0.08); }
+    .flow-arrow { color: var(--dim); font-weight: 700; font-size: 14px; }
+
+    select {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: var(--elevated);
+      color: var(--text);
+      font-size: 12px;
+      outline: none;
+      cursor: pointer;
+    }
+    select:disabled { opacity: 0.55; cursor: not-allowed; }
+    select:focus { border-color: var(--primary); }
+
+    .seg-group {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4px;
+      padding: 3px;
+      border-radius: var(--radius-sm);
+      background: #080b11;
+      border: 1px solid var(--border);
+    }
+    .seg-btn {
+      padding: 7px 10px;
+      border-radius: 6px;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.14s;
+    }
+    .seg-btn.active { background: var(--purple); color: #fff; }
+
+    .diag-list { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; font-size: 11.5px; }
+    .diag-item { display: flex; align-items: center; gap: 8px; color: var(--muted); }
+    .diag-ok { color: var(--success); font-weight: 700; }
+    .diag-warn { color: var(--warning); font-weight: 700; }
+
+    /* Modal de Salvar Perfil */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 8, 14, 0.72);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 99;
+    }
+    .modal {
+      width: 340px;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-lg);
+      padding: 18px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .modal input[type="text"] {
+      width: 100%;
+      padding: 9px 11px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: var(--elevated);
+      color: var(--text);
+      font-size: 13px;
+      outline: none;
+    }
+    .modal input[type="text"]:focus { border-color: var(--primary); }
+
+    /* ==================== COMPACT VIEW (KRISP MINI-WIDGET) ==================== */
+    #compactView {
+      height: 100vh;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      background: var(--bg);
+    }
+    .compact-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      flex: 1;
+      justify-content: space-between;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ==================== MODO ESTÚDIO (COMPLETO) ==================== -->
+  <div id="studioView">
+    <!-- Topbar -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/>
+            <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+            <line x1="12" x2="12" y1="19" y2="22"/>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-title">
+            <span>Mic Booster Pro</span>
+            <span class="ver-pill" id="verPill">Visual 2.0 • v4.0</span>
+          </div>
+          <div class="brand-sub" id="routeSubtitle">Detectando dispositivos...</div>
+        </div>
+      </div>
+
+      <div class="top-actions">
+        <div id="statusPill" class="status-pill">
+          <span class="dot"></span>
+          <span id="statusPillTxt">PAUSADO</span>
+        </div>
+
+        <button id="muteBtn" class="btn" onclick="apiToggleMute()">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/></svg>
+          <span id="muteBtnTxt">Mute</span>
+        </button>
+
+        <button id="bypassBtn" class="btn" onclick="apiToggleBypass()">A/B Original</button>
+
+        <button class="btn" title="Alternar para Mini-Widget estilo Krisp" onclick="apiSetCompact(true)">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="4 14 10 14 10 20"/><polyline points="20 10 14 10 14 4"/><line x1="14" y1="10" x2="21" y2="3"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
+          Compacto
+        </button>
+
+        <button class="btn btn-danger-soft" onclick="apiQuit()">Sair</button>
+      </div>
+    </header>
+
+    <!-- Banner: Falando Mutado -->
+    <div id="mutedTalkBanner" class="banner banner-muted hidden">
+      <span>Você está falando com o microfone MUTADO!</span>
+      <button class="btn btn-sm btn-danger" onclick="apiToggleMute()">Desmutar agora</button>
+    </div>
+
+    <!-- Banner: Update Disponível -->
+    <div id="updateBanner" class="banner banner-info hidden">
+      <span id="updateBannerTxt">Nova atualização disponível no GitHub!</span>
+      <div style="display:flex; gap:6px;">
+        <button class="btn btn-sm btn-primary" onclick="apiOpenUpdate()">Baixar Atualização</button>
+        <button class="btn btn-sm" onclick="document.getElementById('updateBanner').classList.add('hidden')">✕</button>
+      </div>
+    </div>
+
+    <!-- Banner: VB-Cable ausente -->
+    <div id="vbcableBanner" class="banner banner-warn hidden">
+      <span>VB-Cable não detectado. Você ainda pode usar o Mute Global ou instalar o VB-Cable para calls.</span>
+      <button class="btn btn-sm btn-warning" onclick="apiOpenVbcable()">Baixar VB-Cable</button>
+    </div>
+
+    <!-- Workspace 2 Colunas (Sidebar + Conteúdo) -->
+    <div class="workspace">
+      <aside class="sidebar">
+        <nav class="nav">
+          <button class="nav-btn active" data-tab="studio" onclick="switchTab('studio')">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M2 10v3"/><path d="M6 6v11"/><path d="M10 3v18"/><path d="M14 8v7"/><path d="M18 5v13"/><path d="M22 10v3"/></svg>
+            Estúdio
+          </button>
+          <button class="nav-btn" data-tab="mixer" onclick="switchTab('mixer')">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><line x1="4" x2="4" y1="21" y2="14"/><line x1="4" x2="4" y1="10" y2="3"/><line x1="12" x2="12" y1="21" y2="12"/><line x1="12" x2="12" y1="8" y2="3"/><line x1="20" x2="20" y1="21" y2="16"/><line x1="20" x2="20" y1="12" y2="3"/><line x1="2" x2="6" y1="14" y2="14"/><line x1="10" x2="14" y1="8" y2="8"/><line x1="18" x2="22" y1="16" y2="16"/></svg>
+            Mesa Pro & EQ
+          </button>
+          <button class="nav-btn" data-tab="routing" onclick="switchTab('routing')">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><circle cx="6" cy="6" r="3"/><circle cx="18" cy="18" r="3"/><path d="M13 6h3a2 2 0 0 1 2 2v7"/><path d="M6 9v12"/></svg>
+            Roteamento & IA
+          </button>
+        </nav>
+
+        <div class="side-footer">
+          <button id="powerBtn" class="btn btn-success power-btn" onclick="apiToggleStream()">
+            ▶ INICIAR ÁUDIO
+          </button>
+
+          <button id="testBtn" class="btn btn-primary" style="width:100%;" onclick="apiTest4s()">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></svg>
+            <span id="testBtnTxt">Testar 4s no Fone</span>
+          </button>
+
+          <div class="telemetry-card">
+            <div class="tel-row"><span class="tel-lbl">Motor IA</span><span id="telEngine" class="tel-val ok">DPDFNet</span></div>
+            <div class="tel-row"><span class="tel-lbl">Voz IA</span><span id="telVad" class="tel-val mono">0%</span></div>
+            <div class="tel-row"><span class="tel-lbl">Auto-Level</span><span id="telAuto" class="tel-val mono">+0.0 dB</span></div>
+            <div class="tel-row"><span class="tel-lbl">Limiter</span><span id="telLim" class="tel-val mono">0.0 dB</span></div>
+            <div class="tel-row"><span class="tel-lbl">Stream</span><span id="telHealth" class="tel-val">Parado</span></div>
+          </div>
+        </div>
+      </aside>
+
+      <main class="main">
+        <!-- ========== ABA 1: ESTÚDIO ========== -->
+        <section id="tab-studio" style="display:flex; flex-direction:column; gap:14px;">
+          <div class="card">
+            <div class="section-head">
+              <div>
+                <div class="section-title">Espectro Real & Curva de Estúdio</div>
+                <div class="section-sub">Visualização ao vivo da sua voz e do equalizador de cabine seca</div>
+              </div>
+              <div class="mono" style="display:flex; gap:14px; font-size:11.5px;">
+                <span style="color:var(--muted)">Cru: <strong id="lblCru" style="color:var(--text)">-60.0 dB</strong></span>
+                <span style="color:var(--success)">Saída: <strong id="lblOut">-60.0 dB</strong></span>
+              </div>
+            </div>
+
+            <div class="canvas-wrap">
+              <canvas id="eqCanvas"></canvas>
+            </div>
+
+            <div class="vu-meta">
+              <span class="mono">-60 dB</span>
+              <span style="color:var(--success); font-weight:700;">Zona Ideal de Voz (-22 a -6 dB)</span>
+              <span class="mono">0 dB</span>
+            </div>
+            <div class="vu-track">
+              <div class="vu-ideal"></div>
+              <div id="vuFill" class="vu-fill"></div>
+              <div id="vuPeak" class="vu-peak"></div>
+            </div>
+          </div>
+
+          <!-- Perfis -->
+          <div>
+            <div class="section-head" style="margin-bottom:8px;">
+              <span class="kicker">Perfis de Voz (1 Clique)</span>
+              <button class="btn btn-sm" onclick="openSavePresetModal()">+ Salvar Perfil Atual</button>
+            </div>
+            <div id="presetGrid" class="preset-grid"></div>
+          </div>
+
+          <!-- 3 Controles Macro -->
+          <div class="grid-3">
+            <div class="slider-card">
+              <div class="slider-top">
+                <span class="slider-lbl">Ganho (Boost)</span>
+                <span id="v_gain_db_macro" class="slider-val mono">+11.0 dB</span>
+              </div>
+              <input id="s_gain_db_macro" type="range" min="0" max="24" step="0.5" oninput="onParamChange('gain_db', this.value)" />
+              <div class="slider-hint">Amplificação limpa sem estourar</div>
+            </div>
+
+            <div class="slider-card">
+              <div class="slider-top">
+                <span class="slider-lbl">Graves (125 Hz)</span>
+                <span id="v_bass_db_macro" class="slider-val mono">+4.0 dB</span>
+              </div>
+              <input id="s_bass_db_macro" type="range" min="-6" max="10" step="0.5" oninput="onParamChange('bass_db', this.value)" />
+              <div class="slider-hint">Corpo vocal encorpado de rádio</div>
+            </div>
+
+            <div class="slider-card">
+              <div class="slider-top">
+                <span class="slider-lbl">Cancelamento IA</span>
+                <span id="v_noise_reduction_macro" class="slider-val green mono">95%</span>
+              </div>
+              <input id="s_noise_reduction_macro" type="range" min="0" max="1" step="0.01" oninput="onParamChange('noise_reduction', this.value)" />
+              <div class="slider-hint">Krisp-Grade (-71 dB) • Zero eco</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ========== ABA 2: MESA PRO & EQ ========== -->
+        <section id="tab-mixer" class="hidden" style="display:flex; flex-direction:column; gap:12px;">
+          <div class="section-head" style="margin-bottom:0;">
+            <div>
+              <div class="section-title">Mesa de Voz Profissional</div>
+              <div class="section-sub">Cadeia completa de 10 estágios em tempo real</div>
+            </div>
+            <button class="btn btn-sm" onclick="apiResetPreset()">↺ Restaurar Perfil</button>
+          </div>
+
+          <div class="grid-2">
+            <div class="switch-row">
+              <div>
+                <div class="slider-lbl">Auto-Leveler Inteligente (IA)</div>
+                <div class="slider-hint">Nivela voz em -16 dB só quando você fala</div>
+              </div>
+              <label class="switch">
+                <input id="sw_auto_level" type="checkbox" onchange="onParamChange('auto_level', this.checked)" />
+                <span class="switch-track"></span>
+              </label>
+            </div>
+
+            <div class="switch-row">
+              <div>
+                <div class="slider-lbl">Anti-Puff / De-Plosive (P e B)</div>
+                <div class="slider-hint">Segura rajadas de ar sem tirar os graves</div>
+              </div>
+              <label class="switch">
+                <input id="sw_deplosive" type="checkbox" onchange="onParamChange('deplosive', this.checked)" />
+                <span class="switch-track"></span>
+              </label>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="slider-card">
+              <div class="slider-top"><span class="slider-lbl">Volume / Ganho</span><span id="v_gain_db" class="slider-val mono">+11.0 dB</span></div>
+              <input id="s_gain_db" type="range" min="0" max="24" step="0.5" oninput="onParamChange('gain_db', this.value)" />
+              <div class="slider-hint">Boost digital limpo até +24 dB</div>
+            </div>
+
+            <div class="slider-card">
+              <div class="slider-top"><span class="slider-lbl">Graves (125 Hz)</span><span id="v_bass_db" class="slider-val mono">+4.0 dB</span></div>
+              <input id="s_bass_db" type="range" min="-6" max="10" step="0.5" oninput="onParamChange('bass_db', this.value)" />
+              <div class="slider-hint">Encorpa a voz com corte de sala automático</div>
+            </div>
+
+            <div class="slider-card">
+              <div class="slider-top"><span class="slider-lbl">Warmth Valvulado</span><span id="v_warmth" class="slider-val mono">38%</span></div>
+              <input id="s_warmth" type="range" min="0" max="1" step="0.01" oninput="onParamChange('warmth', this.value)" />
+              <div class="slider-hint">Harmônicos quentes em 95–380 Hz (voz cheia em telefone)</div>
+            </div>
+
+            <div class="slider-card">
+              <div class="slider-top"><span class="slider-lbl">Clareza Vocal (3.2 kHz)</span><span id="v_clarity_db" class="slider-val mono">+2.2 dB</span></div>
+              <input id="s_clarity_db" type="range" min="-6" max="8" step="0.5" oninput="onParamChange('clarity_db', this.value)" />
+              <div class="slider-hint">Nitidez de consoantes para chamadas HD</div>
+            </div>
+
+            <div class="slider-card">
+              <div class="slider-top"><span class="slider-lbl">Cancelamento de Ruído IA</span><span id="v_noise_reduction" class="slider-val green mono">95%</span></div>
+              <input id="s_noise_reduction" type="range" min="0" max="1" step="0.01" oninput="onParamChange('noise_reduction', this.value)" />
+              <div class="slider-hint">Intensidade do motor neural selecionado</div>
+            </div>
+
+            <div class="slider-card">
+              <div class="slider-top"><span class="slider-lbl">De-Esser Dinâmico</span><span id="v_deesser" class="slider-val mono">50%</span></div>
+              <input id="s_deesser" type="range" min="0" max="1" step="0.01" oninput="onParamChange('deesser', this.value)" />
+              <div class="slider-hint">Suaviza "S", "Z" e "Ch" estridentes em 5.5–9 kHz</div>
+            </div>
+
+            <div class="slider-card">
+              <div class="slider-top"><span class="slider-lbl">Expander de Silêncio</span><span id="v_gate_threshold_db" class="slider-val mono">-48 dB</span></div>
+              <input id="s_gate_threshold_db" type="range" min="-65" max="-20" step="1" oninput="onParamChange('gate_threshold_db', this.value)" />
+              <div class="slider-hint">Atenua fundo entre frases sem picotar palavras</div>
+            </div>
+
+            <div class="slider-card">
+              <div class="slider-top"><span class="slider-lbl">Compressor + Lookahead Limiter</span><span id="v_compression" class="slider-val mono">55%</span></div>
+              <input id="s_compression" type="range" min="0" max="1" step="0.01" oninput="onParamChange('compression', this.value)" />
+              <div class="slider-hint">Teto absoluto em -1.5 dBFS • Zero distorção</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ========== ABA 3: ROTEAMENTO & IA ========== -->
+        <section id="tab-routing" class="hidden" style="display:flex; flex-direction:column; gap:12px;">
+          <!-- Fluxograma ao vivo -->
+          <div class="card">
+            <div class="section-head">
+              <span class="kicker">Fluxo de Sinal ao Vivo</span>
+              <button class="btn btn-sm" onclick="apiRefreshDevices()">↻ Atualizar Dispositivos</button>
+            </div>
+            <div class="flow-grid">
+              <div class="flow-node">
+                <div class="kicker">1. Entrada Física</div>
+                <div id="flowIn" style="font-weight:700; font-size:12px; margin-top:4px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">—</div>
+                <div style="font-size:10.5px; color:var(--success); margin-top:3px;">WASAPI 48 kHz</div>
+              </div>
+              <div class="flow-arrow">→</div>
+              <div class="flow-node highlight">
+                <div class="kicker" style="color:#93c5fd;">2. Studio DSP + IA</div>
+                <div id="flowEngine" style="font-weight:700; font-size:12px; margin-top:4px;">DPDFNet Krisp-Grade</div>
+                <div style="font-size:10.5px; color:var(--muted); margin-top:3px;">EQ + Warmth + Limiter</div>
+              </div>
+              <div class="flow-arrow">→</div>
+              <div class="flow-node">
+                <div class="kicker">3. Saída Virtual</div>
+                <div id="flowOut" style="font-weight:700; font-size:12px; margin-top:4px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">—</div>
+                <div style="font-size:10.5px; color:var(--muted); margin-top:3px;">Nos apps: CABLE Output</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="card" style="display:flex; flex-direction:column; gap:10px;">
+              <div class="kicker">Dispositivos & Motor Neural</div>
+              <div>
+                <div class="slider-hint" style="margin-bottom:4px;">Microfone de Entrada (Físico)</div>
+                <select id="selInput" onchange="apiSetDevices()"></select>
+              </div>
+              <div>
+                <div class="slider-hint" style="margin-bottom:4px;">Saída Virtual (VB-Cable Input)</div>
+                <select id="selOutput" onchange="apiSetDevices()"></select>
+              </div>
+              <div>
+                <div class="slider-hint" style="margin-bottom:4px;">Motor de Cancelamento de Ruído</div>
+                <div class="seg-group">
+                  <button id="engDpdf" class="seg-btn active" onclick="onParamChange('ai_engine', 'dpdfnet')">Krisp-Grade (DPDFNet)</button>
+                  <button id="engRnn" class="seg-btn" onclick="onParamChange('ai_engine', 'rnnoise')">RNNoise 48kHz Leve</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="card" style="display:flex; flex-direction:column; gap:10px;">
+              <div class="kicker">Atalho Global & Preferências</div>
+              <div>
+                <div class="slider-hint" style="margin-bottom:4px;">Atalho Global de Mute (funciona em qualquer app)</div>
+                <div style="display:flex; gap:6px;">
+                  <button id="hotkeyBtn" class="btn" style="flex:1; color:#93c5fd;" onclick="beginHotkeyCapture()">Ctrl+Shift+M</button>
+                  <button class="btn" style="padding:7px 10px;" title="Desativar atalho" onclick="apiSetHotkey('')">✕</button>
+                </div>
+              </div>
+
+              <div class="switch-row">
+                <div>
+                  <div class="slider-lbl" style="font-size:11.5px;">Iniciar automático ao abrir</div>
+                  <div class="slider-hint">Conecta direto no VB-Cable</div>
+                </div>
+                <label class="switch">
+                  <input id="sw_auto_start" type="checkbox" onchange="apiSetAppFlag('auto_start', this.checked)" />
+                  <span class="switch-track"></span>
+                </label>
+              </div>
+
+              <div class="switch-row">
+                <div>
+                  <div class="slider-lbl" style="font-size:11.5px;">Bip suave ao Mutar / Desmutar</div>
+                  <div class="slider-hint">Confirmação sonora discreta no fone</div>
+                </div>
+                <label class="switch">
+                  <input id="sw_mute_beep" type="checkbox" onchange="apiSetAppFlag('mute_beep', this.checked)" />
+                  <span class="switch-track"></span>
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <!-- Diagnóstico 1-Clique -->
+          <div class="card">
+            <div class="section-head" style="margin-bottom:4px;">
+              <div>
+                <div class="section-title">Diagnóstico Rápido (1 Clique)</div>
+                <div class="section-sub">Verifica se o VB-Cable, fone padrão do Windows e stream estão 100% corretos</div>
+              </div>
+              <button class="btn btn-sm btn-primary" onclick="apiRunDiagnostics()">Executar Diagnóstico</button>
+            </div>
+            <div id="diagList" class="diag-list">
+              <div class="diag-item">Clique em "Executar Diagnóstico" para checar sua configuração.</div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- ==================== MODO COMPACTO (KRISP MINI-WIDGET) ==================== -->
+  <div id="compactView" class="hidden">
+    <div class="compact-card">
+      <div style="display:flex; align-items:center; justify-content:space-between;">
+        <div style="display:flex; align-items:center; gap:9px;">
+          <span id="cDot" class="dot pulse" style="width:9px; height:9px; color:var(--success);"></span>
+          <div>
+            <div style="font-weight:700; font-size:13.5px;">Mic Booster Pro</div>
+            <div id="cSub" style="font-size:11px; color:var(--muted);">DPDFNet IA • Ativo</div>
+          </div>
+        </div>
+        <button class="btn btn-sm" onclick="apiSetCompact(false)">Expandir ↗</button>
+      </div>
+
+      <div id="cMutedTalk" class="banner banner-muted hidden" style="border-radius:8px; padding:6px 10px; border:1px solid rgba(239,68,68,0.4);">
+        <span style="font-size:11px;">Falando mutado!</span>
+        <button class="btn btn-sm btn-danger" onclick="apiToggleMute()">Desmutar</button>
+      </div>
+
+      <div class="switch-row" style="padding:10px 12px;">
+        <div>
+          <div style="font-size:12px; font-weight:700;">Cancelamento de Ruído IA</div>
+          <div id="cNrSub" style="font-size:10.5px; color:var(--muted);">Krisp-Grade (95%)</div>
+        </div>
+        <label class="switch">
+          <input id="cNrSwitch" type="checkbox" checked onchange="toggleCompactNR(this.checked)" />
+          <span class="switch-track"></span>
+        </label>
+      </div>
+
+      <div>
+        <div class="vu-meta" style="margin-bottom:4px;">
+          <span>Nível da Voz</span>
+          <span id="cOutDb" class="mono" style="color:var(--success); font-weight:700;">-60.0 dB</span>
+        </div>
+        <div class="vu-track">
+          <div class="vu-ideal"></div>
+          <div id="cVuFill" class="vu-fill"></div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <button id="cMuteBtn" class="btn" style="padding:10px;" onclick="apiToggleMute()">Mute</button>
+        <button id="cTestBtn" class="btn btn-primary" style="padding:10px;" onclick="apiTest4s()">Testar 4s</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Salvar Perfil Customizado -->
+  <div id="presetModal" class="modal-backdrop hidden">
+    <div class="modal">
+      <div style="font-size:14px; font-weight:700;">Salvar Perfil Customizado</div>
+      <div style="font-size:11.5px; color:var(--muted);">Salva todos os ajustes atuais (EQ, Warmth, IA, De-Esser, Limiter) para reutilizar com 1 clique.</div>
+      <input id="presetNameInput" type="text" maxlength="28" placeholder="Ex: Minha Voz Call Center" />
+      <div style="display:flex; justify-content:flex-end; gap:8px;">
+        <button class="btn" onclick="closeSavePresetModal()">Cancelar</button>
+        <button class="btn btn-primary" onclick="confirmSavePreset()">Salvar</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const appState = {
+      running: false,
+      muted: false,
+      bypass: false,
+      compact: false,
+      activePreset: "",
+      hotkey: "Ctrl+Shift+M",
+      capturingHotkey: false,
+      params: {
+        gain_db: 11.0,
+        bass_db: 4.0,
+        clarity_db: 2.2,
+        warmth: 0.38,
+        noise_reduction: 0.95,
+        ai_engine: "dpdfnet",
+        deesser: 0.50,
+        gate_threshold_db: -48.0,
+        compression: 0.55,
+        auto_level: true,
+        deplosive: true,
+      },
+      presets: {},
+      customPresets: {},
+      spectrum: new Array(32).fill(0),
+      peakDb: -60,
+      peakHold: 0,
+      lastNrBeforeOff: 0.95,
+    };
+
+    const BUILTIN_DESC = {
+      "Broadcast Natural (Recomendado)": "Equilibrado + Krisp IA",
+      "Voz de Locutor / Podcast (Mais Grave)": "Mais grave + Warmth",
+      "Escritório Barulhento (Ruído Forte)": "DPDFNet 100% + Gate",
+      "Super Limpo / Sem Coloração": "Leve • RNNoise 48 kHz",
+    };
+    const BUILTIN_SHORT = {
+      "Broadcast Natural (Recomendado)": "Estúdio Natural",
+      "Voz de Locutor / Podcast (Mais Grave)": "Locutor Grave",
+      "Escritório Barulhento (Ruído Forte)": "Ruído Forte",
+      "Super Limpo / Sem Coloração": "Suave",
+    };
+
+    function py() { return window.pywebview && window.pywebview.api; }
+
+    function switchTab(tab) {
+      ["studio", "mixer", "routing"].forEach(t => {
+        document.getElementById("tab-" + t).classList.toggle("hidden", t !== tab);
+      });
+      document.querySelectorAll(".nav-btn").forEach(b => {
+        b.classList.toggle("active", b.dataset.tab === tab);
+      });
+      if (tab === "studio") setTimeout(drawCanvas, 20);
+    }
+
+    function applyInitialState(data) {
+      if (!data) return;
+      document.getElementById("verPill").textContent = `Visual 2.0 • v${data.version}`;
+      appState.running = data.running;
+      appState.muted = data.muted;
+      appState.bypass = data.bypass;
+      appState.activePreset = data.preset;
+      appState.hotkey = data.mute_hotkey || "";
+      appState.presets = data.builtin_presets || {};
+      appState.customPresets = data.custom_presets || {};
+      Object.assign(appState.params, data.params || {});
+
+      document.getElementById("sw_auto_start").checked = !!data.auto_start;
+      document.getElementById("sw_mute_beep").checked = !!data.mute_beep;
+      document.getElementById("vbcableBanner").classList.toggle("hidden", !!data.has_vbcable);
+
+      populateDevices(data.inputs, data.outputs, data.selected_input, data.selected_output);
+      renderPresets();
+      syncControlsFromParams();
+      renderStatus();
+      drawCanvas();
+    }
+
+    function populateDevices(inputs, outputs, selIn, selOut) {
+      const inEl = document.getElementById("selInput");
+      const outEl = document.getElementById("selOutput");
+      inEl.innerHTML = "";
+      outEl.innerHTML = "";
+      (inputs || []).forEach(lbl => {
+        const o = document.createElement("option");
+        o.value = lbl; o.textContent = lbl;
+        if (lbl === selIn) o.selected = true;
+        inEl.appendChild(o);
+      });
+      (outputs || []).forEach(lbl => {
+        const o = document.createElement("option");
+        o.value = lbl; o.textContent = lbl;
+        if (lbl === selOut) o.selected = true;
+        outEl.appendChild(o);
+      });
+      updateRouteLabels();
+    }
+
+    function updateRouteLabels() {
+      const inName = (document.getElementById("selInput").value || "—").split(" [")[0];
+      const outName = (document.getElementById("selOutput").value || "—").split(" [")[0];
+      document.getElementById("flowIn").textContent = inName;
+      document.getElementById("flowOut").textContent = outName;
+      const eng = appState.params.ai_engine === "dpdfnet" ? "DPDFNet IA" : "RNNoise 48k";
+      document.getElementById("flowEngine").textContent = appState.params.ai_engine === "dpdfnet" ? "DPDFNet Krisp-Grade" : "RNNoise 48 kHz";
+      document.getElementById("routeSubtitle").textContent = `${inName}  →  ${outName} (${eng})`;
+    }
+
+    function renderPresets() {
+      const grid = document.getElementById("presetGrid");
+      grid.innerHTML = "";
+      const allKeys = [...Object.keys(appState.presets), ...Object.keys(appState.customPresets)];
+      allKeys.forEach(name => {
+        const isCustom = !(name in appState.presets);
+        const card = document.createElement("button");
+        card.className = "preset-card" + (name === appState.activePreset ? " active" : "");
+        card.onclick = () => apiSelectPreset(name);
+
+        const title = document.createElement("div");
+        title.className = "preset-name";
+        title.textContent = BUILTIN_SHORT[name] || name;
+
+        const desc = document.createElement("div");
+        desc.className = "preset-desc";
+        desc.textContent = isCustom ? "Perfil customizado" : (BUILTIN_DESC[name] || "Preset");
+
+        card.appendChild(title);
+        card.appendChild(desc);
+
+        if (isCustom) {
+          const del = document.createElement("button");
+          del.className = "preset-del";
+          del.textContent = "✕";
+          del.title = "Remover perfil";
+          del.onclick = (e) => { e.stopPropagation(); apiDeletePreset(name); };
+          card.appendChild(del);
+        }
+        grid.appendChild(card);
+      });
+    }
+
+    function syncControlsFromParams() {
+      const p = appState.params;
+      const setVal = (id, val) => { const el = document.getElementById(id); if (el) el.value = val; };
+      const setTxt = (id, txt) => { const el = document.getElementById(id); if (el) el.textContent = txt; };
+
+      setVal("s_gain_db", p.gain_db); setVal("s_gain_db_macro", p.gain_db);
+      setTxt("v_gain_db", `+${Number(p.gain_db).toFixed(1)} dB`);
+      setTxt("v_gain_db_macro", `+${Number(p.gain_db).toFixed(1)} dB`);
+
+      setVal("s_bass_db", p.bass_db); setVal("s_bass_db_macro", p.bass_db);
+      const bStr = `${p.bass_db >= 0 ? "+" : ""}${Number(p.bass_db).toFixed(1)} dB`;
+      setTxt("v_bass_db", bStr); setTxt("v_bass_db_macro", bStr);
+
+      setVal("s_clarity_db", p.clarity_db);
+      setTxt("v_clarity_db", `${p.clarity_db >= 0 ? "+" : ""}${Number(p.clarity_db).toFixed(1)} dB`);
+
+      setVal("s_warmth", p.warmth);
+      setTxt("v_warmth", `${Math.round(p.warmth * 100)}%`);
+
+      setVal("s_noise_reduction", p.noise_reduction); setVal("s_noise_reduction_macro", p.noise_reduction);
+      const nrPct = `${Math.round(p.noise_reduction * 100)}%`;
+      setTxt("v_noise_reduction", nrPct); setTxt("v_noise_reduction_macro", nrPct);
+      document.getElementById("cNrSwitch").checked = p.noise_reduction > 0.05;
+      document.getElementById("cNrSub").textContent = `${p.ai_engine === "dpdfnet" ? "Krisp-Grade" : "RNNoise"} (${nrPct})`;
+
+      setVal("s_deesser", p.deesser);
+      setTxt("v_deesser", `${Math.round(p.deesser * 100)}%`);
+
+      setVal("s_gate_threshold_db", p.gate_threshold_db);
+      setTxt("v_gate_threshold_db", `${Math.round(p.gate_threshold_db)} dB`);
+
+      setVal("s_compression", p.compression);
+      setTxt("v_compression", `${Math.round(p.compression * 100)}%`);
+
+      document.getElementById("sw_auto_level").checked = !!p.auto_level;
+      document.getElementById("sw_deplosive").checked = !!p.deplosive;
+
+      document.getElementById("engDpdf").classList.toggle("active", p.ai_engine === "dpdfnet");
+      document.getElementById("engRnn").classList.toggle("active", p.ai_engine !== "dpdfnet");
+      document.getElementById("telEngine").textContent = p.ai_engine === "dpdfnet" ? "DPDFNet" : "RNNoise";
+      updateRouteLabels();
+    }
+
+    function renderStatus() {
+      const pill = document.getElementById("statusPill");
+      const pTxt = document.getElementById("statusPillTxt");
+      const dot = pill.querySelector(".dot");
+      const cDot = document.getElementById("cDot");
+      const cSub = document.getElementById("cSub");
+
+      pill.className = "status-pill";
+      dot.classList.remove("pulse");
+
+      if (appState.muted) {
+        pill.classList.add("muted");
+        pTxt.textContent = "MICROFONE MUTADO";
+        cDot.style.color = "var(--danger)";
+        cSub.textContent = "MUTADO";
+      } else if (!appState.running) {
+        pTxt.textContent = "PAUSADO";
+        cDot.style.color = "var(--dim)";
+        cSub.textContent = "Pausado";
+      } else if (appState.bypass) {
+        pill.classList.add("bypass");
+        pTxt.textContent = "A/B ORIGINAL";
+        cDot.style.color = "var(--warning)";
+        cSub.textContent = "Bypass (Sem efeitos)";
+      } else {
+        pill.classList.add("active");
+        dot.classList.add("pulse");
+        pTxt.textContent = "ATIVO • 48 kHz";
+        cDot.style.color = "var(--success)";
+        cSub.textContent = `${appState.params.ai_engine === "dpdfnet" ? "DPDFNet IA" : "RNNoise"} • ${BUILTIN_SHORT[appState.activePreset] || appState.activePreset}`;
+      }
+
+      const pwr = document.getElementById("powerBtn");
+      if (appState.running) {
+        pwr.className = "btn btn-danger power-btn";
+        pwr.textContent = "■ PAUSAR ÁUDIO";
+      } else {
+        pwr.className = "btn btn-success power-btn";
+        pwr.textContent = "▶ INICIAR ÁUDIO";
+      }
+
+      document.getElementById("selInput").disabled = appState.running;
+      document.getElementById("selOutput").disabled = appState.running;
+
+      const hkTag = appState.hotkey ? ` (${appState.hotkey})` : "";
+      const mBtn = document.getElementById("muteBtn");
+      const cmBtn = document.getElementById("cMuteBtn");
+      if (appState.muted) {
+        mBtn.className = "btn btn-danger";
+        document.getElementById("muteBtnTxt").textContent = "MUTADO" + hkTag;
+        cmBtn.className = "btn btn-danger";
+        cmBtn.textContent = "Desmutar" + hkTag;
+      } else {
+        mBtn.className = "btn";
+        document.getElementById("muteBtnTxt").textContent = "Mute" + hkTag;
+        cmBtn.className = "btn";
+        cmBtn.textContent = "Mutar" + hkTag;
+      }
+
+      const bBtn = document.getElementById("bypassBtn");
+      bBtn.className = appState.bypass ? "btn btn-warning" : "btn";
+      bBtn.textContent = appState.bypass ? "A/B: Original (ON)" : "A/B Original";
+
+      if (!appState.capturingHotkey) {
+        const hkBtn = document.getElementById("hotkeyBtn");
+        hkBtn.textContent = appState.hotkey || "Desativado (clique p/ definir)";
+        hkBtn.className = "btn";
+        hkBtn.style.color = appState.hotkey ? "#93c5fd" : "var(--muted)";
+      }
+    }
+
+    /* ==================== CHAMADAS PYTHON API ==================== */
+    function onParamChange(key, rawVal) {
+      let val = rawVal;
+      if (key !== "ai_engine" && typeof rawVal !== "boolean") val = parseFloat(rawVal);
+      appState.params[key] = val;
+      if (key === "noise_reduction" && val > 0.05) appState.lastNrBeforeOff = val;
+      syncControlsFromParams();
+      drawCanvas();
+      if (py()) py().set_param(key, val);
+    }
+
+    function toggleCompactNR(checked) {
+      const next = checked ? (appState.lastNrBeforeOff || 0.95) : 0.0;
+      onParamChange("noise_reduction", next);
+    }
+
+    async function apiToggleStream() { if (py()) { const s = await py().toggle_stream(); syncFlags(s); } }
+    async function apiToggleMute()   { if (py()) { const s = await py().toggle_mute(); syncFlags(s); } }
+    async function apiToggleBypass() { if (py()) { const s = await py().toggle_bypass(); syncFlags(s); } }
+    async function apiSelectPreset(name) {
+      if (!py()) return;
+      const res = await py().select_preset(name);
+      if (res) {
+        appState.activePreset = res.preset;
+        Object.assign(appState.params, res.params);
+        renderPresets();
+        syncControlsFromParams();
+        renderStatus();
+        drawCanvas();
+      }
+    }
+    function apiResetPreset() { apiSelectPreset(appState.activePreset); }
+
+    async function apiSetDevices() {
+      if (!py()) return;
+      await py().set_devices(document.getElementById("selInput").value, document.getElementById("selOutput").value);
+      updateRouteLabels();
+    }
+    async function apiRefreshDevices() {
+      if (!py()) return;
+      const d = await py().refresh_devices();
+      populateDevices(d.inputs, d.outputs, d.selected_input, d.selected_output);
+      document.getElementById("vbcableBanner").classList.toggle("hidden", !!d.has_vbcable);
+    }
+    function apiSetAppFlag(key, val) { if (py()) py().set_app_flag(key, val); }
+
+    async function apiSetCompact(enable) {
+      appState.compact = enable;
+      document.getElementById("studioView").classList.toggle("hidden", enable);
+      document.getElementById("compactView").classList.toggle("hidden", !enable);
+      if (py()) await py().set_compact_mode(enable);
+      if (!enable) setTimeout(drawCanvas, 40);
+    }
+
+    async function apiTest4s() {
+      if (!py()) return;
+      const res = await py().start_test_4s();
+      if (res && res.error) alert(res.error);
+    }
+
+    async function apiRunDiagnostics() {
+      if (!py()) return;
+      const items = await py().run_diagnostics();
+      const box = document.getElementById("diagList");
+      box.innerHTML = "";
+      (items || []).forEach(it => {
+        const row = document.createElement("div");
+        row.className = "diag-item";
+        row.innerHTML = `<span class="${it.ok ? "diag-ok" : "diag-warn"}">${it.ok ? "✓" : "⚠"}</span><span>${it.text}</span>`;
+        box.appendChild(row);
+      });
+    }
+
+    function apiOpenVbcable() { if (py()) py().open_url("https://vb-audio.com/Cable/"); }
+    function apiOpenUpdate()  { if (py()) py().open_update_url(); }
+    function apiQuit()        { if (py()) py().quit_app(); }
+
+    /* Custom Presets Modal */
+    function openSavePresetModal() {
+      document.getElementById("presetNameInput").value = "";
+      document.getElementById("presetModal").classList.remove("hidden");
+      setTimeout(() => document.getElementById("presetNameInput").focus(), 40);
+    }
+    function closeSavePresetModal() { document.getElementById("presetModal").classList.add("hidden"); }
+    async function confirmSavePreset() {
+      const name = document.getElementById("presetNameInput").value.trim();
+      if (!name || !py()) return;
+      const res = await py().save_custom_preset(name);
+      if (res) {
+        appState.customPresets = res.custom_presets;
+        appState.activePreset = res.preset;
+        renderPresets();
+        renderStatus();
+      }
+      closeSavePresetModal();
+    }
+    async function apiDeletePreset(name) {
+      if (!py()) return;
+      const res = await py().delete_custom_preset(name);
+      if (res) {
+        appState.customPresets = res.custom_presets;
+        appState.activePreset = res.preset;
+        renderPresets();
+        renderStatus();
+      }
+    }
+
+    /* Hotkey Capture */
+    function beginHotkeyCapture() {
+      if (appState.capturingHotkey) { cancelHotkeyCapture(); return; }
+      appState.capturingHotkey = true;
+      if (py()) py().pause_hotkey_for_capture();
+      const btn = document.getElementById("hotkeyBtn");
+      btn.className = "btn btn-primary";
+      btn.style.color = "#fff";
+      btn.textContent = "Pressione a tecla... (Esc cancela)";
+    }
+    function cancelHotkeyCapture() {
+      appState.capturingHotkey = false;
+      if (py()) py().set_hotkey(appState.hotkey);
+      renderStatus();
+    }
+    async function apiSetHotkey(hk) {
+      appState.capturingHotkey = false;
+      if (!py()) return;
+      const res = await py().set_hotkey(hk);
+      appState.hotkey = res.hotkey || "";
+      if (!res.ok && res.message) alert(res.message);
+      renderStatus();
+    }
+
+    window.addEventListener("keydown", (e) => {
+      if (!appState.capturingHotkey) return;
+      e.preventDefault();
+      e.stopPropagation();
+      if (e.key === "Escape") { cancelHotkeyCapture(); return; }
+      if (["Control", "Shift", "Alt", "Meta"].includes(e.key)) return;
+
+      const parts = [];
+      if (e.ctrlKey) parts.push("Ctrl");
+      if (e.altKey) parts.push("Alt");
+      if (e.shiftKey) parts.push("Shift");
+
+      let k = e.key;
+      const codeMap = {
+        "Pause": "Pause", "ScrollLock": "ScrollLock", "Insert": "Insert",
+        "Delete": "Delete", "Home": "Home", "End": "End",
+        "PageUp": "PageUp", "PageDown": "PageDown",
+        "ArrowUp": "Up", "ArrowDown": "Down", "ArrowLeft": "Left", "ArrowRight": "Right",
+        " ": "Space", "Tab": "Tab",
+        "Numpad0": "Num0", "Numpad1": "Num1", "Numpad2": "Num2", "Numpad3": "Num3",
+        "Numpad4": "Num4", "Numpad5": "Num5", "Numpad6": "Num6", "Numpad7": "Num7",
+        "Numpad8": "Num8", "Numpad9": "Num9", "NumpadMultiply": "Multiply",
+        "NumpadAdd": "Add", "NumpadSubtract": "Subtract", "NumpadDivide": "Divide",
+      };
+      let keyName = codeMap[e.code] || codeMap[k] || null;
+      if (!keyName && /^F([1-9]|1[0-2])$/i.test(k)) keyName = k.toUpperCase();
+      if (!keyName && k.length === 1 && /^[a-z0-9]$/i.test(k)) keyName = k.toUpperCase();
+      if (!keyName) return;
+
+      const needsMod = (keyName.length === 1 && /^[A-Z0-9]$/.test(keyName)) || keyName === "Space" || keyName === "Tab";
+      if (needsMod && parts.length === 0) return;
+
+      parts.push(keyName);
+      apiSetHotkey(parts.join("+"));
+    });
+
+    /* ==================== CALLBACKS PUSH DO PYTHON ==================== */
+    function syncFlags(s) {
+      if (!s) return;
+      appState.running = s.running;
+      appState.muted = s.muted;
+      appState.bypass = s.bypass;
+      renderStatus();
+      drawCanvas();
+    }
+
+    window.onExternalStateSync = (s) => syncFlags(s);
+
+    window.onTestState = (stateStr) => {
+      const btn = document.getElementById("testBtn");
+      const txt = document.getElementById("testBtnTxt");
+      const cBtn = document.getElementById("cTestBtn");
+      if (stateStr === "recording") {
+        btn.className = "btn btn-danger";
+        txt.textContent = "Gravando 4s...";
+        cBtn.className = "btn btn-danger";
+        cBtn.textContent = "Gravando...";
+      } else if (stateStr === "playing") {
+        btn.className = "btn btn-warning";
+        txt.textContent = "Ouvindo no fone...";
+        cBtn.className = "btn btn-warning";
+        cBtn.textContent = "Ouvindo...";
+      } else {
+        btn.className = "btn btn-primary";
+        txt.textContent = "Testar 4s no Fone";
+        cBtn.className = "btn btn-primary";
+        cBtn.textContent = "Testar 4s";
+      }
+    };
+
+    window.onUpdateAvailable = (latest, current) => {
+      document.getElementById("updateBannerTxt").textContent = `Nova versão disponível: v${latest} (você está na v${current})`;
+      document.getElementById("updateBanner").classList.remove("hidden");
+    };
+
+    /* ==================== LOOP DE TELEMETRIA (60ms) ==================== */
+    async function pollMeters() {
+      if (py() && !document.hidden) {
+        try {
+          const m = await py().get_meters();
+          if (m) {
+            document.getElementById("lblCru").textContent = `${m.input_db.toFixed(1)} dB`;
+            document.getElementById("lblOut").textContent = `${m.output_db.toFixed(1)} dB`;
+            document.getElementById("cOutDb").textContent = `${m.output_db.toFixed(1)} dB`;
+
+            const pct = Math.max(0, Math.min(100, ((m.output_db + 60) / 60) * 100));
+            document.getElementById("vuFill").style.width = `${pct.toFixed(1)}%`;
+            document.getElementById("cVuFill").style.width = `${pct.toFixed(1)}%`;
+
+            if (m.output_db >= appState.peakDb) {
+              appState.peakDb = m.output_db;
+              appState.peakHold = 12;
+            } else if (appState.peakHold > 0) {
+              appState.peakHold--;
+            } else {
+              appState.peakDb = Math.max(m.output_db, appState.peakDb - 2.0);
+            }
+            const peakPct = Math.max(0, Math.min(99, ((appState.peakDb + 60) / 60) * 100));
+            document.getElementById("vuPeak").style.left = `${peakPct.toFixed(1)}%`;
+
+            document.getElementById("telVad").textContent = `${Math.round(m.speech_prob * 100)}%`;
+            document.getElementById("telAuto").textContent = appState.params.auto_level ? `${m.auto_level_db >= 0 ? "+" : ""}${m.auto_level_db.toFixed(1)} dB` : "OFF";
+            document.getElementById("telLim").textContent = `-${m.gain_reduction_db.toFixed(1)} dB`;
+            const hEl = document.getElementById("telHealth");
+            if (!appState.running) { hEl.textContent = "Parado"; hEl.className = "tel-val"; }
+            else if (m.xruns === 0) { hEl.textContent = "Estável"; hEl.className = "tel-val ok"; }
+            else { hEl.textContent = `${m.xruns} falhas`; hEl.className = "tel-val warn"; }
+
+            // Alerta "Você está falando mutado!"
+            const talkingMuted = !!(m.talking_while_muted);
+            document.getElementById("mutedTalkBanner").classList.toggle("hidden", !talkingMuted);
+            document.getElementById("cMutedTalk").classList.toggle("hidden", !talkingMuted);
+
+            if (m.spectrum && m.spectrum.length === 32) {
+              appState.spectrum = m.spectrum;
+            }
+            if (!appState.compact && !document.getElementById("tab-studio").classList.contains("hidden")) {
+              drawCanvas();
+            }
+          }
+        } catch (_e) {}
+      }
+      setTimeout(pollMeters, document.hidden ? 450 : 60);
+    }
+
+    /* ==================== CANVAS: ESPECTRO REAL + CURVA EQ ==================== */
+    function eqGainAt(freq) {
+      if (appState.bypass) return 0;
+      const p = appState.params;
+      const logF = Math.log10(freq);
+      const hp = freq < 95 ? -18 * Math.pow((95 - freq) / 65, 2) : 0;
+      const bass = p.bass_db * Math.exp(-Math.pow((logF - Math.log10(125)) / 0.17, 2));
+      const room1 = (-3.2 - 0.25 * Math.max(0, p.bass_db)) * Math.exp(-Math.pow((logF - Math.log10(320)) / 0.12, 2));
+      const room2 = -1.8 * Math.exp(-Math.pow((logF - Math.log10(580)) / 0.11, 2));
+      const clar = p.clarity_db * Math.exp(-Math.pow((logF - Math.log10(3200)) / 0.18, 2));
+      const deess = (-3.0 * p.deesser) * Math.exp(-Math.pow((logF - Math.log10(6800)) / 0.10, 2));
+      return hp + bass + room1 + room2 + clar + deess;
+    }
+
+    function drawCanvas() {
+      const canvas = document.getElementById("eqCanvas");
+      if (!canvas) return;
+      const rect = canvas.getBoundingClientRect();
+      if (rect.width < 20) return;
+      const dpr = window.devicePixelRatio || 1;
+      const W = rect.width;
+      const H = 152;
+      if (canvas.width !== Math.round(W * dpr) || canvas.height !== Math.round(H * dpr)) {
+        canvas.width = Math.round(W * dpr);
+        canvas.height = Math.round(H * dpr);
+      }
+      const ctx = canvas.getContext("2d");
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, W, H);
+
+      const freqs = [60, 125, 250, 500, 1000, 2000, 4000, 8000, 12000];
+      const fMin = Math.log10(45);
+      const fMax = Math.log10(13000);
+      const xOf = f => ((Math.log10(f) - fMin) / (fMax - fMin)) * W;
+      const yOf = db => H * 0.56 - (db / 14) * (H * 0.42);
+
+      // Grade sutil
+      ctx.strokeStyle = "rgba(148, 163, 184, 0.12)";
+      ctx.lineWidth = 1;
+      freqs.forEach(f => {
+        const x = Math.round(xOf(f)) + 0.5;
+        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H - 18); ctx.stroke();
+      });
+      ctx.beginPath(); ctx.moveTo(0, Math.round(yOf(0)) + 0.5); ctx.lineTo(W, Math.round(yOf(0)) + 0.5); ctx.stroke();
+
+      // Barras FFT reais (32 bandas)
+      const spec = appState.spectrum;
+      const barGrad = ctx.createLinearGradient(0, H - 20, 0, 14);
+      barGrad.addColorStop(0, "rgba(16, 185, 129, 0.25)");
+      barGrad.addColorStop(0.7, "rgba(52, 211, 153, 0.42)");
+      barGrad.addColorStop(1, "rgba(59, 130, 246, 0.55)");
+      ctx.fillStyle = appState.muted ? "rgba(239, 68, 68, 0.12)" : barGrad;
+      const bw = Math.max(3, W / 32 - 3);
+      for (let i = 0; i < 32; i++) {
+        const v = appState.muted ? 0.02 : (spec[i] || 0);
+        const bh = Math.max(2, v * (H - 28));
+        const bx = (i / 32) * W + 1.5;
+        ctx.fillRect(bx, H - 20 - bh, bw, bh);
+      }
+
+      // Curva de EQ
+      ctx.beginPath();
+      const steps = 150;
+      for (let i = 0; i <= steps; i++) {
+        const f = Math.pow(10, fMin + (i / steps) * (fMax - fMin));
+        const x = (i / steps) * W;
+        const y = Math.max(8, Math.min(H - 22, yOf(eqGainAt(f))));
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.strokeStyle = appState.bypass ? "#64748b" : "#3b82f6";
+      ctx.lineWidth = 2.4;
+      ctx.stroke();
+
+      ctx.lineTo(W, yOf(0));
+      ctx.lineTo(0, yOf(0));
+      ctx.closePath();
+      ctx.fillStyle = appState.bypass ? "rgba(100,116,139,0.08)" : "rgba(59,130,246,0.13)";
+      ctx.fill();
+
+      // Pontos de controle EQ
+      [125, 320, 3200].forEach(f => {
+        const cx = xOf(f);
+        const cy = Math.max(8, Math.min(H - 22, yOf(eqGainAt(f))));
+        ctx.beginPath();
+        ctx.arc(cx, cy, 4, 0, Math.PI * 2);
+        ctx.fillStyle = appState.bypass ? "#64748b" : "#60a5fa";
+        ctx.fill();
+      });
+
+      // Labels de frequência
+      ctx.fillStyle = "#64748b";
+      ctx.font = "10px Consolas, monospace";
+      ctx.textAlign = "center";
+      freqs.forEach(f => {
+        ctx.fillText(f >= 1000 ? `${f / 1000}k` : `${f}`, xOf(f), H - 5);
+      });
+    }
+
+    window.addEventListener("resize", drawCanvas);
+
+    window.addEventListener("pywebviewready", async () => {
+      const data = await py().get_initial_state();
+      applyInitialState(data);
+      pollMeters();
+    });
+  </script>
+</body>
+</html>

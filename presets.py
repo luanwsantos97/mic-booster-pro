@@ -95,6 +95,10 @@ def load_config() -> dict[str, Any]:
                 data["auto_start"] = True
             if "mute_hotkey" not in data:
                 data["mute_hotkey"] = "Ctrl+Shift+M"
+            if "mute_beep" not in data:
+                data["mute_beep"] = True
+            if "custom_presets" not in data or not isinstance(data["custom_presets"], dict):
+                data["custom_presets"] = {}
             saved_params = data.get("params", {})
             merged = dict(defaults)
             merged.update(saved_params)
@@ -108,6 +112,8 @@ def load_config() -> dict[str, Any]:
         "output_name": "",
         "auto_start": True,
         "mute_hotkey": "Ctrl+Shift+M",
+        "mute_beep": True,
+        "custom_presets": {},
         "params": defaults,
     }
 

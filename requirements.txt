@@ -6,3 +6,4 @@ sherpa-onnx>=2.0
 pystray>=0.19
 pillow>=10.0
 customtkinter>=5.2
+pywebview>=5.0

@@ -221,6 +221,7 @@ class MeterState:
     speech_prob: float = 0.0
     gate_open: bool = False
     xruns: int = 0
+    spectrum: tuple[float, ...] = (0.0,) * 32
 
 
 def _biquad_peaking(freq: float, fs: float, gain_db: float, q: float = 1.0) -> np.ndarray:
@@ -367,6 +368,21 @@ class VoiceProcessor:
 
         # 10. True Peak Lookahead Limiter (-1.5 dBFS)
         self._limiter = LookaheadLimiter(sample_rate=self.fs, lookahead_ms=5.0, ceiling_db=-1.5)
+
+        # 11. Analisador de espectro FFT 32 bandas (só computa quando GUI visível -> 0% CPU na bandeja)
+        self.compute_spectrum = False
+        self._spec_win = np.hanning(self.hop).astype(np.float32)
+        freqs = np.fft.rfftfreq(self.hop, d=1.0 / self.fs)
+        edges = np.geomspace(60.0, min(12000.0, self.fs * 0.45), 33)
+        self._spec_slices: list[tuple[int, int]] = []
+        for i in range(32):
+            idx = np.where((freqs >= edges[i]) & (freqs < edges[i + 1]))[0]
+            if len(idx) == 0:
+                nearest = int(np.argmin(np.abs(freqs - edges[i])))
+                self._spec_slices.append((nearest, nearest + 1))
+            else:
+                self._spec_slices.append((int(idx[0]), int(idx[-1]) + 1))
+        self._spec_smooth = np.zeros(32, dtype=np.float32)
 
     def __del__(self):
         state = getattr(self, "_rnn_state", None)
@@ -785,6 +801,16 @@ class VoiceProcessor:
             self.meter.speech_prob = speech_prob
             self.meter.gate_open = gate_open
 
+            if self.compute_spectrum and len(out) == self.hop:
+                mag = np.abs(np.fft.rfft(out * self._spec_win)) * (2.0 / self.hop)
+                bands = np.empty(32, dtype=np.float32)
+                for bi, (s0, s1) in enumerate(self._spec_slices):
+                    v = float(np.max(mag[s0:s1]))
+                    db = 20.0 * math.log10(v + 1e-6)
+                    bands[bi] = max(0.0, min(1.0, (db + 64.0) / 56.0))
+                self._spec_smooth = 0.55 * self._spec_smooth + 0.45 * bands
+                self.meter.spectrum = tuple(round(float(v), 3) for v in self._spec_smooth)
+
         return out
 
 
@@ -826,6 +852,23 @@ class AudioRouter:
             ch = 2
         buf = np.column_stack((samples, samples)).astype(np.float32) if ch == 2 else samples.astype(np.float32)
         sd.play(buf, samplerate=sample_rate, device=output_device)
+
+    @staticmethod
+    def play_mute_beep(muted: bool, output_device: Optional[int] = None) -> None:
+        """Toca um bip super discreto e suave (55 ms) no fone ao mutar/desmutar."""
+        sr = 48000
+        dur = 0.055
+        n = int(sr * dur)
+        t = np.arange(n, dtype=np.float32) / sr
+        f0, f1 = (540.0, 360.0) if muted else (420.0, 660.0)
+        freq = np.linspace(f0, f1, n, dtype=np.float32)
+        phase = 2.0 * np.pi * np.cumsum(freq) / sr
+        env = np.sin(np.pi * np.linspace(0.0, 1.0, n, dtype=np.float32)) ** 1.5
+        beep = (0.09 * np.sin(phase) * env).astype(np.float32)
+        try:
+            AudioRouter.play_audio_buffer(beep, sr, output_device=output_device)
+        except Exception:
+            pass
 
     @staticmethod
     def list_devices() -> tuple[list[dict], list[dict]]:
