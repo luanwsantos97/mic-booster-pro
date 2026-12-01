@@ -14,7 +14,7 @@ from typing import Optional
 import urllib.request
 
 
-APP_VERSION = "3.4.0"
+APP_VERSION = "3.4.1"
 GITHUB_REPO = "luanwsantos97/mic-booster-pro"
 RELEASES_API_URL = f"https://api.github.com/repos/{GITHUB_REPO}/releases/latest"
 RELEASES_PAGE_URL = f"https://github.com/{GITHUB_REPO}/releases/latest"

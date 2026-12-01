@@ -567,6 +567,7 @@ class MicBoosterApp:
             button_hover_color=ACCENT_BLUE,
             dropdown_fg_color=BG_CARD,
             font=ctk.CTkFont(size=11),
+            command=self._on_device_changed,
         )
         self.in_combo.pack(fill="x", pady=(2, 8))
 
@@ -584,6 +585,7 @@ class MicBoosterApp:
             button_hover_color=ACCENT_BLUE,
             dropdown_fg_color=BG_CARD,
             font=ctk.CTkFont(size=11),
+            command=self._on_device_changed,
         )
         self.out_combo.pack(fill="x", pady=(2, 10))
 
@@ -850,6 +852,27 @@ class MicBoosterApp:
             ai_engine=eng,
         )
 
+    @staticmethod
+    def _is_virtual_or_loopback_input(name: str) -> bool:
+        n = name.lower()
+        return any(
+            k in n
+            for k in (
+                "cable output",
+                "vb-audio",
+                "mixagem estéreo",
+                "mixagem estereo",
+                "stereo mix",
+                "what u hear",
+                "sound mapper",
+                "driver de captura",
+                "primary sound capture",
+            )
+        )
+
+    def _on_device_changed(self, _value: str = "") -> None:
+        self._save_current_config()
+
     def _refresh_devices(self) -> None:
         self.inputs, self.outputs = AudioRouter.list_devices()
         in_labels = [f"{d['name']} [{d['api']}]" for d in self.inputs]
@@ -858,18 +881,39 @@ class MicBoosterApp:
         self.in_combo.configure(values=in_labels if in_labels else ["Nenhum encontrado"])
         self.out_combo.configure(values=out_labels if out_labels else ["Nenhum encontrado"])
 
-        saved_in = self.config.get("input_name", "")
-        in_idx = 0
-        for i, d in enumerate(self.inputs):
-            if saved_in and saved_in.lower() in d["name"].lower():
-                in_idx = i
-                break
-        else:
+        # Seleção inteligente de ENTRADA:
+        # 1) Microfone salvo pelo usuário (se existir e não for virtual)
+        # 2) Qualquer microfone físico real (nunca VB-Cable / Mixagem Estéreo)
+        # 3) Fallback para o primeiro disponível (VB-Cable) só se não houver mic físico
+        saved_in = (self.config.get("input_name") or "").strip()
+        in_idx = None
+
+        if saved_in and not self._is_virtual_or_loopback_input(saved_in):
             for i, d in enumerate(self.inputs):
-                n = d["name"].lower()
-                if any(k in n for k in ("redragon", "h510", "zeus", "headset", "usb")):
+                if saved_in.lower() == d["name"].lower() or saved_in.lower() in d["name"].lower():
                     in_idx = i
                     break
+
+        if in_idx is None:
+            # Prioriza microfones reais (Microfone / Microphone / Headset / USB / Array)
+            for i, d in enumerate(self.inputs):
+                if self._is_virtual_or_loopback_input(d["name"]):
+                    continue
+                n = d["name"].lower()
+                if any(k in n for k in ("microfone", "microphone", "mic", "headset", "usb", "array")):
+                    in_idx = i
+                    break
+
+        if in_idx is None:
+            # Qualquer entrada física que não seja VB-Cable / Mixagem Estéreo
+            for i, d in enumerate(self.inputs):
+                if not self._is_virtual_or_loopback_input(d["name"]):
+                    in_idx = i
+                    break
+
+        if in_idx is None:
+            in_idx = 0
+
         if in_labels:
             self.in_var.set(in_labels[in_idx])
 
@@ -903,8 +947,15 @@ class MicBoosterApp:
     def _auto_start_if_ready(self) -> None:
         if self.router.is_running or not self.inputs or not self.outputs:
             return
+        in_dev = self._selected_device(self.inputs, self.in_var.get())
         out_dev = self._selected_device(self.outputs, self.out_var.get())
-        if out_dev and "cable input" in out_dev["name"].lower():
+        # Só auto-inicia se houver um microfone físico real na entrada e CABLE Input na saída (evita loop!)
+        if (
+            in_dev
+            and out_dev
+            and not self._is_virtual_or_loopback_input(in_dev["name"])
+            and "cable input" in out_dev["name"].lower()
+        ):
             self._toggle_stream()
 
     def _toggle_stream(self) -> None:
