@@ -20,6 +20,7 @@ import pystray
 from dsp_engine import AudioRouter
 from hotkey_manager import GlobalHotkeyManager, format_tk_event_to_hotkey
 from presets import PRESETS, load_config, save_config
+from updater import APP_VERSION, UpdateInfo, check_for_update
 from win_mic_mute import set_windows_mic_mute
 
 
@@ -155,7 +156,7 @@ class SegmentedVUMeter(tk.Canvas):
 class MicBoosterApp:
     def __init__(self, root: ctk.CTk, start_minimized: bool = False):
         self.root = root
-        self.root.title("Mic Booster Pro v3.3 — Studio Voice DSP")
+        self.root.title(f"Mic Booster Pro v{APP_VERSION} — Studio Voice DSP")
         self.root.geometry("920x715")
         self.root.minsize(860, 680)
         self.root.configure(fg_color=BG_MAIN)
@@ -198,6 +199,9 @@ class MicBoosterApp:
         if self.auto_start_var.get():
             self.root.after(250, self._auto_start_if_ready)
 
+        # Verifica atualizações no GitHub em segundo plano (3s após abrir; silencioso se bloqueado)
+        self.root.after(3000, lambda: self._check_updates_async(manual=False))
+
         self._update_meters_loop()
 
     def _build_ui(self) -> None:
@@ -220,7 +224,7 @@ class MicBoosterApp:
 
         ctk.CTkLabel(
             title_wrap,
-            text="  Studio v3.3 • Krisp-Grade IA  ",
+            text=f"  Studio v{APP_VERSION} • Krisp-Grade IA  ",
             font=ctk.CTkFont(family="Segoe UI", size=11, weight="bold"),
             fg_color="#172554",
             text_color="#93C5FD",
@@ -269,6 +273,47 @@ class MicBoosterApp:
             font=ctk.CTkFont(family="Segoe UI", size=12, weight="bold"),
             command=self._quit_app,
         ).pack(side="left")
+
+        # Banner de Atualização Disponível (oculto por padrão)
+        self._pending_update: UpdateInfo | None = None
+        self.update_banner = ctk.CTkFrame(
+            main,
+            fg_color="#172554",
+            border_width=1,
+            border_color="#3B82F6",
+            corner_radius=10,
+        )
+        self.update_banner_lbl = ctk.CTkLabel(
+            self.update_banner,
+            text="✨ Nova atualização disponível!",
+            text_color="#DBEAFE",
+            font=ctk.CTkFont(family="Segoe UI", size=12, weight="bold"),
+        )
+        self.update_banner_lbl.pack(side="left", padx=12, pady=8)
+        ctk.CTkButton(
+            self.update_banner,
+            text="✕",
+            width=26,
+            height=26,
+            corner_radius=6,
+            fg_color="#1E3A8A",
+            hover_color="#1E40AF",
+            text_color="#BFDBFE",
+            font=ctk.CTkFont(size=11, weight="bold"),
+            command=self.update_banner.pack_forget,
+        ).pack(side="right", padx=(4, 8), pady=6)
+        ctk.CTkButton(
+            self.update_banner,
+            text="Baixar Atualização",
+            width=128,
+            height=28,
+            corner_radius=7,
+            fg_color=ACCENT_BLUE,
+            hover_color=ACCENT_BLUE_HOVER,
+            text_color="#FFFFFF",
+            font=ctk.CTkFont(family="Segoe UI", size=11, weight="bold"),
+            command=self._open_update_download,
+        ).pack(side="right", padx=(4, 4), pady=6)
 
         # Banner VB-Cable
         self.vbcable_banner = ctk.CTkFrame(
@@ -1053,6 +1098,7 @@ class MicBoosterApp:
                 self._tray_toggle_bypass,
             ),
             pystray.Menu.SEPARATOR,
+            pystray.MenuItem("Verificar atualizações", self._tray_check_updates),
             pystray.MenuItem("Sair (Encerrar)", self._tray_quit),
         )
         self._tray_icon = pystray.Icon(
@@ -1109,8 +1155,55 @@ class MicBoosterApp:
     def _tray_toggle_bypass(self, _icon=None, _item=None) -> None:
         self.root.after(0, self._toggle_bypass)
 
+    def _tray_check_updates(self, _icon=None, _item=None) -> None:
+        self.root.after(0, lambda: self._check_updates_async(manual=True))
+
     def _tray_quit(self, _icon=None, _item=None) -> None:
         self.root.after(0, self._quit_app)
+
+    # --- Verificador Automático de Atualizações ---
+
+    def _check_updates_async(self, manual: bool = False) -> None:
+        def worker():
+            status, info = check_for_update(timeout=4.0)
+            self.root.after(0, lambda: self._handle_update_result(status, info, manual))
+
+        threading.Thread(target=worker, daemon=True, name="UpdateCheckThread").start()
+
+    def _handle_update_result(self, status: str, info: UpdateInfo | None, manual: bool) -> None:
+        if self._quitting:
+            return
+        if status == "update_available" and info is not None:
+            self._pending_update = info
+            self.update_banner_lbl.configure(
+                text=f"✨ Nova versão disponível: v{info.latest_version}  (você está na v{APP_VERSION})"
+            )
+            self.update_banner.pack(fill="x", pady=(0, 10), before=self.body)
+            if self.root.state() == "withdrawn" and self._tray_icon is not None:
+                try:
+                    self._tray_icon.notify(
+                        f"Nova versão v{info.latest_version} disponível no GitHub! Abra o app para baixar.",
+                        "Mic Booster Pro — Atualização",
+                    )
+                except Exception:
+                    pass
+            elif manual:
+                self._restore_window()
+        elif manual:
+            if status == "up_to_date":
+                messagebox.showinfo(
+                    "Atualizações",
+                    f"Você já está usando a versão mais recente do Mic Booster Pro (v{APP_VERSION})!",
+                )
+            else:
+                messagebox.showinfo(
+                    "Atualizações",
+                    "Não foi possível conectar ao GitHub agora (sem internet ou bloqueado por proxy corporativo).",
+                )
+
+    def _open_update_download(self) -> None:
+        if self._pending_update is not None:
+            webbrowser.open(self._pending_update.release_url)
 
     def _begin_hotkey_capture(self) -> None:
         if self._capturing_hotkey:
