@@ -179,6 +179,7 @@ class MicBoosterApp:
         self._quitting = False
         self.bypass_active = False
         self.muted = False
+        self._win_muted_by_app = False
         self._capturing_hotkey = False
         self.mute_hotkey = str(self.config.get("mute_hotkey", "Ctrl+Shift+M"))
         self.hotkey_mgr = GlobalHotkeyManager(on_trigger=lambda: self.root.after(0, self._toggle_mute))
@@ -882,7 +883,16 @@ class MicBoosterApp:
             return
 
         try:
+            # Se o mic físico foi mutado no modo sem VB-Cable, desmuta no Windows antes de abrir WASAPI
+            if self._win_muted_by_app:
+                try:
+                    set_windows_mic_mute(False)
+                except Exception:
+                    pass
+                self._win_muted_by_app = False
+
             self.router.start(in_dev["index"], out_dev["index"])
+            self.router.processor.update_params(muted=self.muted, bypass=self.bypass_active)
             self.start_btn.configure(
                 text="■   PAUSAR PROCESSAMENTO",
                 fg_color=ACCENT_RED,
@@ -901,12 +911,25 @@ class MicBoosterApp:
 
     def _toggle_mute(self) -> None:
         self.muted = not self.muted
-        self.router.processor.update_params(muted=self.muted)
-        # Muta/desmuta também o microfone físico no Windows (funciona mesmo SEM VB-Cable!)
-        try:
-            set_windows_mic_mute(self.muted)
-        except Exception:
-            pass
+        if self.router.is_running:
+            # Com VB-Cable ativo: muta 100% no DSP (silêncio puro no CABLE Input).
+            # NUNCA toca no Core Audio do Windows enquanto a stream WASAPI está aberta,
+            # evitando que drivers corporativos/USB derrubem a stream ao mutar!
+            self.router.processor.update_params(muted=self.muted)
+            if self._win_muted_by_app:
+                try:
+                    set_windows_mic_mute(False)
+                except Exception:
+                    pass
+                self._win_muted_by_app = False
+        else:
+            # Sem VB-Cable / processamento pausado: muta o microfone físico direto no Windows!
+            try:
+                set_windows_mic_mute(self.muted)
+                self._win_muted_by_app = self.muted
+            except Exception:
+                pass
+
         if self.muted:
             self.mute_btn.configure(
                 text="🔇 MUTADO",
@@ -1159,11 +1182,12 @@ class MicBoosterApp:
             return
         self._quitting = True
         self._save_current_config()
-        if self.muted:
+        if self._win_muted_by_app:
             try:
                 set_windows_mic_mute(False)
             except Exception:
                 pass
+            self._win_muted_by_app = False
         self.hotkey_mgr.stop()
         self.router.stop()
         if self._tray_icon is not None:
@@ -1178,6 +1202,18 @@ class MicBoosterApp:
     def _update_meters_loop(self) -> None:
         if self._quitting:
             return
+
+        # Watchdog: se a stream WASAPI cair (ex: tela bloqueada ou USB reconectado), reinicia sozinha
+        if self.router.is_running and (self.router._stream is None or not self.router._stream.active):
+            in_dev = self._selected_device(self.inputs, self.in_var.get())
+            out_dev = self._selected_device(self.outputs, self.out_var.get())
+            if in_dev and out_dev:
+                try:
+                    self.router.start(in_dev["index"], out_dev["index"])
+                    self.router.processor.update_params(muted=self.muted, bypass=self.bypass_active)
+                except Exception:
+                    pass
+
         # Em segundo plano na bandeja: dorme 500 ms (quase 0% CPU na GUI!)
         if self.root.state() == "withdrawn":
             self.root.after(500, self._update_meters_loop)
