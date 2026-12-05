@@ -693,16 +693,84 @@ class StudioV2Controller:
         return True
 
 
+class JsApi:
+    """Ponte limpa exposta ao JS (`window.pywebview.api`) sem expor objetos internos ao parser do pywebview."""
+
+    def __init__(self, ctrl: StudioV2Controller):
+        self._ctrl = ctrl
+
+    def get_initial_state(self) -> dict:
+        return self._ctrl.get_initial_state()
+
+    def get_meters(self) -> dict:
+        return self._ctrl.get_meters()
+
+    def set_param(self, key: str, value) -> bool:
+        return self._ctrl.set_param(key, value)
+
+    def select_preset(self, name: str) -> dict | None:
+        return self._ctrl.select_preset(name)
+
+    def save_custom_preset(self, name: str) -> dict:
+        return self._ctrl.save_custom_preset(name)
+
+    def delete_custom_preset(self, name: str) -> dict:
+        return self._ctrl.delete_custom_preset(name)
+
+    def set_devices(self, in_label: str, out_label: str) -> bool:
+        return self._ctrl.set_devices(in_label, out_label)
+
+    def refresh_devices(self) -> dict:
+        return self._ctrl.refresh_devices()
+
+    def set_app_flag(self, key: str, value: bool) -> bool:
+        return self._ctrl.set_app_flag(key, value)
+
+    def toggle_stream(self) -> dict:
+        return self._ctrl.toggle_stream()
+
+    def toggle_mute(self) -> dict:
+        return self._ctrl.toggle_mute()
+
+    def toggle_bypass(self) -> dict:
+        return self._ctrl.toggle_bypass()
+
+    def start_test_4s(self) -> dict:
+        return self._ctrl.start_test_4s()
+
+    def pause_hotkey_for_capture(self) -> bool:
+        return self._ctrl.pause_hotkey_for_capture()
+
+    def set_hotkey(self, hk: str) -> dict:
+        return self._ctrl.set_hotkey(hk)
+
+    def set_compact_mode(self, compact: bool) -> bool:
+        return self._ctrl.set_compact_mode(compact)
+
+    def run_diagnostics(self) -> list[dict]:
+        return self._ctrl.run_diagnostics()
+
+    def open_url(self, url: str) -> bool:
+        return self._ctrl.open_url(url)
+
+    def open_update_url(self) -> bool:
+        return self._ctrl.open_update_url()
+
+    def quit_app(self) -> bool:
+        return self._ctrl.quit_app()
+
+
 def main() -> None:
     start_minimized = "--minimized" in sys.argv
     ctrl = StudioV2Controller(start_minimized=start_minimized)
+    api = JsApi(ctrl)
     html_file = _resource_path("ui_v2/index.html")
     ico_file = _resource_path("mic_icon.ico")
 
     window = webview.create_window(
         title=f"Mic Booster Pro — Studio Visual 2.0 (v{APP_V2_VERSION})",
         url=html_file.as_uri(),
-        js_api=ctrl,
+        js_api=api,
         width=980,
         height=690,
         min_size=(360, 320),
